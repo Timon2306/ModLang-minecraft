@@ -158,12 +158,14 @@ export const App: React.FC = () => {
     }
   };
 
+  const isMinimal = config ? config.theme !== 'minecraft' : true;
+
   const tabs: TabItem[] = [
-    { id: 'translate', label: 'ПЕРЕВОД', icon: <Languages className="w-4 h-4 text-mc-emerald" /> },
-    { id: 'local', label: 'ЛОКАЛЬНЫЙ ИИ', icon: <Cpu className="w-4 h-4 text-mc-diamond" /> },
-    { id: 'analysis', label: 'АНАЛИЗ СБОРКИ', icon: <BarChart3 className="w-4 h-4 text-mc-gold" /> },
-    { id: 'settings', label: 'API', icon: <Settings className="w-4 h-4 text-mc-diamond" /> },
-    { id: 'glossary', label: 'КЭШ И СЛОВАРЬ', icon: <BookOpen className="w-4 h-4 text-mc-purple" /> },
+    { id: 'translate', label: isMinimal ? 'Перевод' : 'ПЕРЕВОД', icon: <Languages className="w-3.5 h-3.5 text-mc-emerald" /> },
+    { id: 'local', label: isMinimal ? 'Локальный ИИ' : 'ЛОКАЛЬНЫЙ ИИ', icon: <Cpu className="w-3.5 h-3.5 text-mc-diamond" /> },
+    { id: 'analysis', label: isMinimal ? 'Анализ' : 'АНАЛИЗ СБОРКИ', icon: <BarChart3 className="w-3.5 h-3.5 text-mc-gold" /> },
+    { id: 'settings', label: isMinimal ? 'API' : 'API', icon: <Settings className="w-3.5 h-3.5 text-mc-diamond" /> },
+    { id: 'glossary', label: isMinimal ? 'Кэш и словарь' : 'КЭШ И СЛОВАРЬ', icon: <BookOpen className="w-3.5 h-3.5 text-mc-purple" /> },
   ];
 
   if (!config) {
@@ -173,8 +175,6 @@ export const App: React.FC = () => {
       </div>
     );
   }
-
-  const isMinimal = config.theme !== 'minecraft';
 
   return (
     <div className="relative flex flex-col h-screen p-4 bg-mc-bg text-mc-text overflow-hidden select-none">

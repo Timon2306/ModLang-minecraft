@@ -32,7 +32,7 @@ export const McButton: React.FC<McButtonProps> = ({
   return (
     <button
       className={clsx(
-        'mc-btn flex items-center justify-center gap-2 rounded-none transition-transform active:translate-y-0.5',
+        'mc-btn flex items-center justify-center gap-2 rounded-none whitespace-nowrap transition-transform active:translate-y-0.5',
         sizeClasses,
         variantClass,
         disabled && 'opacity-50 cursor-not-allowed',

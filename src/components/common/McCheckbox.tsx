@@ -27,11 +27,11 @@ export const McCheckbox: React.FC<McCheckboxProps> = ({
     >
       <div
         className={clsx(
-          'w-5 h-5 mc-slot flex items-center justify-center flex-shrink-0 transition-colors mt-0.5',
-          checked && 'border-mc-emerald bg-[#132213]'
+          'mc-checkbox-box w-5 h-5 mc-slot flex items-center justify-center flex-shrink-0 transition-colors mt-0.5',
+          checked && 'is-checked border-mc-emerald bg-[#132213]'
         )}
       >
-        {checked && <Check className="w-3.5 h-3.5 text-mc-emerald stroke-[3]" />}
+        {checked && <Check className="w-3 h-3 text-mc-emerald stroke-[3]" />}
       </div>
       <div className="flex flex-col">
         <span className="text-sm font-sans text-mc-text group-hover:text-white transition-colors">
