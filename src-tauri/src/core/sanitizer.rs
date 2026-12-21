@@ -53,7 +53,7 @@ pub fn polish_translation(text: &str, dictionary: &HashMap<String, String>) -> S
     out = FIX_VAR_BRACKETS_PAREN_RE.replace_all(&out, "($1)").to_string();
     out = FIX_VAR_BRACKETS_QUOTE_RE.replace_all(&out, "\"$1\"").to_string();
     out = FIX_PERCENT_SIMPLE_RE.replace_all(&out, "%$1").to_string();
-    out = FIX_PERCENT_INDEXED_RE.replace_all(&out, "%$1$$2").to_string();
+    out = FIX_PERCENT_INDEXED_RE.replace_all(&out, "%${1}$$${2}").to_string();
     out = FIX_PERCENT_FLOAT_RE.replace_all(&out, "%.$1$2").to_string();
 
     // Markdown and brackets fixes
@@ -124,9 +124,9 @@ mod tests {
     #[test]
     fn test_variable_bracket_cleaning() {
         let dict = HashMap::new();
-        let text = "Количество: [ %s ] или ( %1$s ) или % .2f шт";
+        let text = "Количество: [ %s ] или ( %1$s ) или % 2$s или % .2f шт";
         let polished = polish_translation(text, &dict);
-        assert_eq!(polished, "Количество: [%s] или (%1$s) или %.2f шт");
+        assert_eq!(polished, "Количество: [%s] или (%1$s) или %2$s или %.2f шт");
     }
 
     #[test]

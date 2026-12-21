@@ -119,7 +119,9 @@ pub fn unmask_translation(text: &str, mapping: &HashMap<String, String>) -> Stri
     for (token, original) in mapping {
         let idx = token.trim_matches(|c| c == '#' || c == '[' || c == ']');
         if let Ok(re) = Regex::new(&format!(r"\[\s*#\s*{}\s*#\s*\]", regex::escape(idx))) {
-            result = re.replace_all(&result, original.as_str()).to_string();
+            result = re
+                .replace_all(&result, regex::NoExpand(original.as_str()))
+                .to_string();
         }
     }
     result
@@ -197,6 +199,15 @@ mod tests {
         let translated = masked.replace("Power", "Мощность");
         let unmasked = unmask_translation(&translated, &mapping);
         assert_eq!(unmasked, "Мощность §a%s§r\n[docs](guide.md) RF");
+    }
+
+    #[test]
+    fn test_unmask_preserves_indexed_dollar_placeholders() {
+        let source = "Layers: %1$s/%2$s and '%2$s'";
+        let (masked, mapping) = mask_protected_fragments(source);
+        let translated = masked.replace("Layers:", "Слои:").replace(" and ", " и ");
+        let unmasked = unmask_translation(&translated, &mapping);
+        assert_eq!(unmasked, "Слои: %1$s/%2$s и '%2$s'");
     }
 
     #[test]
