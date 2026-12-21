@@ -1055,8 +1055,6 @@ impl LocalLlmManager {
             .arg("--cont-batching")
             .arg("--kv-unified")
             .arg("--cache-prompt")
-            .arg("--cache-reuse")
-            .arg("64")
             .arg("--flash-attn")
             .arg("auto")
             .arg("--no-webui");

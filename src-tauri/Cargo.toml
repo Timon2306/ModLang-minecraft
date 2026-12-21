@@ -1,6 +1,6 @@
 [package]
 name = "modlang"
-version = "1.2.4"
+version = "1.2.5"
 description = "ModLang — Minecraft Modpack Translator"
 authors = ["ModLang Contributors"]
 edition = "2021"
