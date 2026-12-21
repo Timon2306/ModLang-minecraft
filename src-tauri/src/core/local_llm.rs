@@ -1053,6 +1053,12 @@ impl LocalLlmManager {
             .arg("-t")
             .arg(threads.to_string())
             .arg("--cont-batching")
+            .arg("--kv-unified")
+            .arg("--cache-prompt")
+            .arg("--cache-reuse")
+            .arg("64")
+            .arg("--flash-attn")
+            .arg("auto")
             .arg("--no-webui");
 
         if backend == "cpu" {

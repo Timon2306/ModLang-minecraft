@@ -74,6 +74,7 @@ impl LocalEngine {
             ],
             "temperature": 0.0,
             "max_tokens": max_tokens,
+            "cache_prompt": true
         });
 
         if json_mode {
@@ -144,16 +145,14 @@ impl LocalEngine {
             let keys_len = keys.len();
 
             let build_prompt = |strict: bool| -> String {
-                let extra = if strict && masked_text.contains("[#") {
-                    " Keep every [#N#] token exactly unchanged."
-                } else {
-                    ""
-                };
                 if prompt_style == "hy_mt" {
+                    // Keep the opening prefix identical across every request so --kv-unified reuses the KV cache
                     if masked_text.contains("[#") {
                         format!(
-                            "Translate the following segment into {}, without additional explanation. Preserve every [#N#] placeholder exactly as written.{}\n{}",
-                            lang.name, extra, masked_text
+                            "Translate the following segment into {}, without additional explanation.\n{}{}",
+                            lang.name,
+                            if strict { "Preserve every [#N#] placeholder exactly.\n" } else { "" },
+                            masked_text
                         )
                     } else {
                         format!(
@@ -163,8 +162,14 @@ impl LocalEngine {
                     }
                 } else {
                     format!(
-                        "You are a professional English (en) to {} ({}) translator. Your goal is to accurately convey the meaning and nuances of the original English text while adhering to {} grammar, vocabulary, and cultural sensitivities. Produce only the {} translation, without any additional explanations or commentary.{} Please translate the following English text into {}:\n\n{}",
-                        lang.name, lang.api_code, lang.name, lang.name, extra, lang.name, masked_text
+                        "You are a professional English (en) to {} ({}) translator. Your goal is to accurately convey the meaning and nuances of the original English text while adhering to {} grammar, vocabulary, and cultural sensitivities. Produce only the {} translation, without any additional explanations or commentary. Please translate the following English text into {}:\n\n{}{}",
+                        lang.name,
+                        lang.api_code,
+                        lang.name,
+                        lang.name,
+                        lang.name,
+                        if strict && masked_text.contains("[#") { "Keep every [#N#] token exactly unchanged.\n" } else { "" },
+                        masked_text
                     )
                 }
             };
@@ -188,7 +193,8 @@ impl LocalEngine {
                     let body = json!({
                         "messages": [{ "role": "user", "content": prompt }],
                         "temperature": 0.0,
-                        "max_tokens": est_tokens
+                        "max_tokens": est_tokens,
+                        "cache_prompt": true
                     });
 
                     if let Ok(resp) = client
