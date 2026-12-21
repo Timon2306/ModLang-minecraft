@@ -15,6 +15,7 @@ use rayon::prelude::*;
 use crate::core::cache::TranslationCache;
 use crate::core::config::AppConfig;
 use crate::core::constants::get_languages;
+use crate::core::local_llm::{LocalLlmManager, LocalServerStatus};
 use crate::core::packager::{create_backup, PackWriter};
 use crate::core::scanner::discovery::{
     discover_better_questing_files, discover_jar_files, discover_loose_lang_files, discover_snbt_files, get_mod_name
@@ -55,17 +56,24 @@ pub struct AppState {
     pub config: Arc<RwLock<AppConfig>>,
     pub cache: TranslationCache,
     pub dictionary: Arc<RwLock<HashMap<String, String>>>,
+    pub local_llm: Arc<LocalLlmManager>,
     pub cancel_token: Arc<RwLock<CancellationToken>>,
     pub pause_flag: Arc<RwLock<bool>>,
     pub is_running: Arc<RwLock<bool>>,
 }
 
 impl AppState {
-    pub fn new(config: AppConfig, cache: TranslationCache, dictionary: HashMap<String, String>) -> Self {
+    pub fn new(
+        config: AppConfig,
+        cache: TranslationCache,
+        dictionary: HashMap<String, String>,
+        local_llm: Arc<LocalLlmManager>,
+    ) -> Self {
         Self {
             config: Arc::new(RwLock::new(config)),
             cache,
             dictionary: Arc::new(RwLock::new(dictionary)),
+            local_llm,
             cancel_token: Arc::new(RwLock::new(CancellationToken::new())),
             pause_flag: Arc::new(RwLock::new(false)),
             is_running: Arc::new(RwLock::new(false)),
@@ -121,6 +129,35 @@ pub async fn run_translation_job(
     };
 
     emit_log(format!("[СТАРТ] Запуск перевода ({})\n", target_lang.name), "yellow".to_string());
+
+    // 1.5 Start local llama-server if Local AI engine is selected
+    let local_server: Option<LocalServerStatus> = if config.engine == "local" {
+        emit_status("Запуск локальной модели...".to_string(), None);
+        let log_cb = emit_log.clone();
+        let cb_ref = move |msg: String, color: String| log_cb(msg, color);
+        match state
+            .local_llm
+            .ensure_server_running(
+                &config.local_model_id,
+                &config.local_custom_path,
+                &config.local_backend,
+                config.local_parallel,
+                config.local_gpu_layers,
+                Some(&cb_ref),
+            )
+            .await
+        {
+            Ok(srv) => Some(srv),
+            Err(err) => {
+                emit_log(format!("[ОШИБКА] {}", err), "red".to_string());
+                emit_status("Остановлено".to_string(), Some(1.0));
+                *state.is_running.write() = false;
+                return Err(err);
+            }
+        }
+    } else {
+        None
+    };
 
     // 2. Discover files
     let jars = if config.translate_mods || config.translate_books {
@@ -218,7 +255,7 @@ pub async fn run_translation_job(
         callbacks.wait_if_paused().await;
 
         emit_status(format!("⚡ {}", mod_name), None);
-        let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), &mod_name);
+        let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), &mod_name, local_server.as_ref());
 
         for entry in entries {
             if !callbacks.should_run() {
@@ -375,7 +412,7 @@ pub async fn run_translation_job(
                 "cyan".to_string(),
             );
 
-            let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), &display_name);
+            let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), &display_name, local_server.as_ref());
             let translated_map = service.translate_dict(to_translate, &target_lang, &callbacks).await;
             let count = translated_map.len();
             total_strings_translated.fetch_add(count, Ordering::SeqCst);
@@ -480,7 +517,7 @@ pub async fn run_translation_job(
                     to_translate.insert(idx.to_string(), s.clone());
                 }
 
-                let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), file_name);
+                let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), file_name, local_server.as_ref());
                 let translated = service.translate_dict(to_translate, &target_lang, &callbacks).await;
 
                 let mut mapping = HashMap::new();
@@ -544,7 +581,7 @@ pub async fn run_translation_job(
                         "yellow".to_string(),
                     );
 
-                    let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), &display_name);
+                    let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), &display_name, local_server.as_ref());
                     let translated_map = service.translate_dict(to_translate, &target_lang, &callbacks).await;
                     let count = translated_map.len();
                     total_strings_translated.fetch_add(count, Ordering::SeqCst);
@@ -593,7 +630,7 @@ pub async fn run_translation_job(
                             "yellow".to_string(),
                         );
 
-                        let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), &display_name);
+                        let service = TranslationService::new(&config, state.cache.clone(), dict.clone(), &display_name, local_server.as_ref());
                         let translated_map = service.translate_dict(to_translate, &target_lang, &callbacks).await;
                         let count = translated_map.len();
                         total_strings_translated.fetch_add(count, Ordering::SeqCst);
@@ -628,6 +665,11 @@ pub async fn run_translation_job(
         let _ = pw.close();
     }
     state.cache.save();
+
+    if config.engine == "local" && !config.local_keep_alive {
+        state.local_llm.stop_server();
+        emit_log("[ЛОКАЛКА] Сервер модели остановлен, память освобождена.".to_string(), "dim".to_string());
+    }
 
     if callbacks.should_run() {
         emit_log("\n[УСПЕХ] Перевод успешно завершен!".to_string(), "green".to_string());

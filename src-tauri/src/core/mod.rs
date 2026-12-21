@@ -1,6 +1,7 @@
 pub mod cache;
 pub mod config;
 pub mod constants;
+pub mod local_llm;
 pub mod packager;
 pub mod sanitizer;
 pub mod scanner;

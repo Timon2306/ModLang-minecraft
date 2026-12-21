@@ -157,7 +157,7 @@ export const GlossaryScreen: React.FC = () => {
 
         {/* Terminology Table */}
         <div className="mc-panel flex-1 overflow-hidden flex flex-col">
-          <div className="grid grid-cols-12 px-4 py-2 bg-[#141418] border-b border-mc-borderDark text-xs font-pixel text-mc-gold">
+          <div className="minimal-header-bar grid grid-cols-12 px-4 py-2 bg-[#141418] border-b border-mc-borderDark text-xs font-pixel text-mc-gold">
             <div className="col-span-5">Оригинальное / ошибочное слово</div>
             <div className="col-span-1 text-center">➔</div>
             <div className="col-span-5">Каноничная замена</div>

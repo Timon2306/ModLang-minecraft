@@ -15,7 +15,7 @@ interface McTabsProps {
 
 export const McTabs: React.FC<McTabsProps> = ({ tabs, activeTab, onChange }) => {
   return (
-    <div className="flex gap-2 border-b-2 border-mc-borderDark pb-2">
+    <div className="minimal-tabs-wrap flex gap-1.5 border-b-2 border-mc-borderDark pb-2">
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
         return (
@@ -23,7 +23,7 @@ export const McTabs: React.FC<McTabsProps> = ({ tabs, activeTab, onChange }) => 
             key={tab.id}
             onClick={() => onChange(tab.id)}
             className={clsx(
-              'mc-btn px-4 py-2 text-sm flex items-center gap-2 transition-all',
+              'mc-btn px-3.5 py-2 text-xs flex items-center gap-2 transition-all whitespace-nowrap',
               isActive
                 ? 'mc-btn-gold text-yellow-100 border-b-0'
                 : 'text-zinc-400 hover:text-white'

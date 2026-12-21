@@ -6,6 +6,7 @@ interface McXpBarProps {
   percent: number;
   eta: string;
   rate?: number;
+  isMinimal?: boolean;
 }
 
 export const McXpBar: React.FC<McXpBarProps> = ({
@@ -14,6 +15,7 @@ export const McXpBar: React.FC<McXpBarProps> = ({
   percent,
   eta,
   rate = 0,
+  isMinimal = false,
 }) => {
   const clampedPercent = Math.min(100, Math.max(0, percent));
 
@@ -21,7 +23,9 @@ export const McXpBar: React.FC<McXpBarProps> = ({
     <div className="flex flex-col gap-1.5 w-full">
       <div className="flex justify-between items-center text-xs font-pixel px-1">
         <div className="flex items-center gap-2">
-          <span className="text-mc-emerald text-sm font-bold">УРОВЕНЬ: {clampedPercent}%</span>
+          <span className="text-mc-emerald text-sm font-bold">
+            {isMinimal ? `ПРОГРЕСС: ${clampedPercent}%` : `УРОВЕНЬ: ${clampedPercent}%`}
+          </span>
           <span className="text-mc-textMuted font-mono">({current} / {total} модов / файлов)</span>
         </div>
         <div className="flex items-center gap-3 font-mono text-xs">

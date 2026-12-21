@@ -96,7 +96,7 @@ export const AnalysisScreen: React.FC<AnalysisScreenProps> = ({
 
       {/* Analysis Table */}
       <div className="mc-panel flex-1 overflow-hidden flex flex-col">
-        <div className="grid grid-cols-12 px-4 py-2 bg-[#141418] border-b border-mc-borderDark text-xs font-pixel text-mc-gold">
+        <div className="minimal-header-bar grid grid-cols-12 px-4 py-2 bg-[#141418] border-b border-mc-borderDark text-xs font-pixel text-mc-gold">
           <div className="col-span-1">Тип</div>
           <div className="col-span-6">Файл / Мод</div>
           <div className="col-span-2 text-right">Переведено</div>
@@ -122,7 +122,7 @@ export const AnalysisScreen: React.FC<AnalysisScreenProps> = ({
               return (
                 <div
                   key={idx}
-                  className="grid grid-cols-12 items-center px-4 py-2 hover:bg-[#202028] transition-colors border-b border-mc-borderDark/40 font-mono text-xs"
+                  className="grid grid-cols-12 items-center px-4 py-2 hover:bg-white/[0.04] transition-colors border-b border-mc-borderDark/40 font-mono text-xs rounded-lg"
                 >
                   <div className="col-span-1 flex items-center gap-1.5" title={row.kind}>
                     {getKindIcon(row.kind)}
@@ -135,9 +135,9 @@ export const AnalysisScreen: React.FC<AnalysisScreenProps> = ({
                     <span className="text-zinc-600"> / {row.total_count}</span>
                   </div>
                   <div className="col-span-3 flex items-center justify-end gap-3 pr-2">
-                    <div className="w-24 h-2 bg-[#101014] border border-mc-borderDark relative overflow-hidden flex-shrink-0">
+                    <div className="w-24 h-2 bg-[#101014] border border-mc-borderDark relative overflow-hidden flex-shrink-0 rounded-full">
                       <div
-                        className="h-full bg-mc-emerald transition-all duration-300"
+                        className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300 rounded-full"
                         style={{ width: `${row.percent}%` }}
                       />
                     </div>

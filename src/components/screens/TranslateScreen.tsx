@@ -1,7 +1,7 @@
 import React from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
-import { FolderOpen, Play, Pause, Square, BarChart3 } from 'lucide-react';
+import { FolderOpen, Play, Pause, Square, BarChart3, Cpu } from 'lucide-react';
 import { McButton } from '../common/McButton';
 import { McInput } from '../common/McInput';
 import { McSelect } from '../common/McSelect';
@@ -24,6 +24,7 @@ interface TranslateScreenProps {
   onStop: () => void;
   onClearLogs: () => void;
   onGoToAnalysis: () => void;
+  onGoToLocalModels: () => void;
 }
 
 export const TranslateScreen: React.FC<TranslateScreenProps> = ({
@@ -40,6 +41,7 @@ export const TranslateScreen: React.FC<TranslateScreenProps> = ({
   onStop,
   onClearLogs,
   onGoToAnalysis,
+  onGoToLocalModels,
 }) => {
   const handleSelectFolder = async () => {
     try {
@@ -82,6 +84,7 @@ export const TranslateScreen: React.FC<TranslateScreenProps> = ({
   ];
 
   const engineOptions = [
+    { value: 'local', label: `Локальный ИИ · Оффлайн (${config.local_model_id || 'hy-mt-1.5-7b'})` },
     { value: 'google', label: 'Google Translate (Web API)' },
     { value: 'gemini', label: `Google Gemini API (${config.gemini_model || 'gemini-3.5-flash-lite'})` },
     { value: 'opencode', label: `OpenCode Go (${config.opencode_model || 'deepseek-v4-flash'})` },
@@ -211,6 +214,24 @@ export const TranslateScreen: React.FC<TranslateScreenProps> = ({
             onChange={(e) => updateField('engine', e.target.value)}
             disabled={isRunning}
           />
+          {config.engine === 'local' && (
+            <div className="mc-slot px-3 py-2 flex items-center justify-between gap-2 text-xs font-mono">
+              <div className="flex items-center gap-2 min-w-0">
+                <Cpu className="w-3.5 h-3.5 text-mc-diamond flex-shrink-0" />
+                <span className="text-zinc-300 truncate">
+                  {config.local_model_id === 'custom'
+                    ? config.local_custom_path.split(/[\\/]/).pop() || 'Свой .gguf'
+                    : config.local_model_id}
+                </span>
+              </div>
+              <button
+                onClick={onGoToLocalModels}
+                className="text-mc-diamond hover:underline whitespace-nowrap cursor-pointer text-[11px]"
+              >
+                Скачать / настроить →
+              </button>
+            </div>
+          )}
           {config.engine === 'google' && (
             <div className="flex gap-4 text-xs font-mono pt-1">
               <label className="flex items-center gap-1.5 cursor-pointer">
@@ -362,12 +383,17 @@ export const TranslateScreen: React.FC<TranslateScreenProps> = ({
             percent={progress.percent}
             eta={progress.eta}
             rate={progress.rate}
+            isMinimal={config.theme !== 'minecraft'}
           />
         </div>
 
         {/* In-Game Chat Console */}
         <div className="flex-1 overflow-hidden">
-          <McChatConsole logs={logs} onClear={onClearLogs} />
+          <McChatConsole
+            logs={logs}
+            onClear={onClearLogs}
+            isMinimal={config.theme !== 'minecraft'}
+          />
         </div>
       </div>
     </div>

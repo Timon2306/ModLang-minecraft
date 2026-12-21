@@ -1,4 +1,5 @@
 @import "./minecraft.css";
+@import "./minimal.css";
 
 @tailwind base;
 @tailwind components;

@@ -1,0 +1,275 @@
+/* Mesmerizing Minimalist Obsidian Aurora Theme */
+
+@keyframes auroraDriftA {
+  0% { transform: translate3d(-8%, -6%, 0) scale(1); }
+  50% { transform: translate3d(8%, 6%, 0) scale(1.12); }
+  100% { transform: translate3d(-8%, -6%, 0) scale(1); }
+}
+
+@keyframes auroraDriftB {
+  0% { transform: translate3d(6%, 8%, 0) scale(1.08); }
+  50% { transform: translate3d(-7%, -5%, 0) scale(0.96); }
+  100% { transform: translate3d(6%, 8%, 0) scale(1.08); }
+}
+
+@keyframes auroraDriftC {
+  0% { transform: translate3d(-4%, 10%, 0) scale(1); }
+  50% { transform: translate3d(6%, -8%, 0) scale(1.15); }
+  100% { transform: translate3d(-4%, 10%, 0) scale(1); }
+}
+
+@keyframes progressSheen {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Ambient aurora background layer (visible only in minimal theme) */
+.aurora-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 0%, #111526 0%, #07080d 55%, #05060a 100%);
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(110px);
+  opacity: 0.34;
+  will-change: transform;
+}
+
+.aurora-orb-1 {
+  width: 520px;
+  height: 520px;
+  top: -160px;
+  left: -100px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.55) 0%, rgba(14, 165, 233, 0) 70%);
+  animation: auroraDriftA 22s ease-in-out infinite;
+}
+
+.aurora-orb-2 {
+  width: 600px;
+  height: 600px;
+  bottom: -220px;
+  right: -120px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.5) 0%, rgba(109, 40, 217, 0) 70%);
+  animation: auroraDriftB 28s ease-in-out infinite;
+}
+
+.aurora-orb-3 {
+  width: 440px;
+  height: 440px;
+  top: 32%;
+  left: 38%;
+  opacity: 0.18;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.55) 0%, rgba(16, 185, 129, 0) 70%);
+  animation: auroraDriftC 32s ease-in-out infinite;
+}
+
+/* Base overrides */
+html[data-theme="minimal"],
+html[data-theme="minimal"] body {
+  background-color: #07080d;
+  color: #e8ecf4;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+html[data-theme="minimal"] .bg-mc-bg {
+  background-color: transparent !important;
+}
+
+html[data-theme="minimal"] .font-pixel {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="minimal"] .font-mono {
+  font-family: 'Inter', 'JetBrains Mono', system-ui, sans-serif;
+}
+
+/* Keep real monospace inside console logs */
+html[data-theme="minimal"] .minimal-console-body {
+  font-family: 'JetBrains Mono', Consolas, monospace !important;
+  background: rgba(6, 8, 14, 0.55) !important;
+  border-radius: 0 0 15px 15px !important;
+  border: none !important;
+}
+
+/* Glass Panels */
+html[data-theme="minimal"] .mc-panel {
+  background: linear-gradient(180deg, rgba(22, 25, 38, 0.68) 0%, rgba(14, 16, 26, 0.62) 100%);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 16px;
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Recessed Slots & Inputs */
+html[data-theme="minimal"] .mc-slot {
+  background: rgba(8, 10, 18, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+html[data-theme="minimal"] .mc-slot:focus-within,
+html[data-theme="minimal"] input.mc-slot:focus,
+html[data-theme="minimal"] select.mc-slot:focus {
+  border-color: rgba(125, 211, 252, 0.55);
+  background: rgba(12, 16, 28, 0.72);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+}
+
+/* Modern Tactile Buttons */
+html[data-theme="minimal"] .mc-btn {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-shadow: none;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  color: #dbe3f0;
+}
+
+html[data-theme="minimal"] .mc-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="minimal"] .mc-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme="minimal"] .mc-btn-green {
+  background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  color: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+html[data-theme="minimal"] .mc-btn-green:hover:not(:disabled) {
+  background: linear-gradient(135deg, #34d399 0%, #38bdf8 100%);
+  border-color: rgba(167, 243, 208, 0.65);
+  box-shadow: 0 10px 28px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+html[data-theme="minimal"] .mc-btn-red {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.85) 0%, rgba(190, 18, 60, 0.9) 100%);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fff1f2 !important;
+  box-shadow: 0 8px 20px rgba(225, 29, 72, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+html[data-theme="minimal"] .mc-btn-red:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+}
+
+html[data-theme="minimal"] .mc-btn-gold {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.45) 0%, rgba(56, 189, 248, 0.32) 100%);
+  border: 1px solid rgba(165, 180, 252, 0.45);
+  color: #f8fafc !important;
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+html[data-theme="minimal"] .mc-btn-gold:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(129, 140, 248, 0.55) 0%, rgba(56, 189, 248, 0.42) 100%);
+}
+
+/* Flowing Minimal Progress Bar */
+html[data-theme="minimal"] .mc-xp-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="minimal"] .mc-xp-fill {
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #38bdf8, #34d399, #818cf8, #38bdf8);
+  background-size: 260% 100%;
+  animation: progressSheen 4.5s ease infinite;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+}
+
+/* Refined accent palette (replaces harsh Minecraft neons) */
+html[data-theme="minimal"] .text-mc-emerald { color: #6ee7b7 !important; }
+html[data-theme="minimal"] .text-mc-gold { color: #e2e8f0 !important; }
+html[data-theme="minimal"] .text-mc-diamond { color: #7dd3fc !important; }
+html[data-theme="minimal"] .text-mc-purple { color: #c4b5fd !important; }
+html[data-theme="minimal"] .text-mc-redstone { color: #fda4af !important; }
+html[data-theme="minimal"] .text-mc-textMuted { color: #8c96ab !important; }
+html[data-theme="minimal"] .border-mc-borderDark { border-color: rgba(255, 255, 255, 0.075) !important; }
+
+/* Subtle pill chrome overrides for console/table headers */
+html[data-theme="minimal"] .minimal-header-bar {
+  background: rgba(255, 255, 255, 0.025) !important;
+}
+
+/* Tabs wrapper in minimal theme */
+html[data-theme="minimal"] .minimal-tabs-wrap {
+  background: rgba(14, 17, 28, 0.58);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 14px;
+  padding: 4px;
+  border-bottom-width: 1px;
+}
+
+html[data-theme="minimal"] .minimal-tabs-wrap .mc-btn {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 10px;
+}
+
+html[data-theme="minimal"] .minimal-tabs-wrap .mc-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  transform: none;
+}
+
+html[data-theme="minimal"] .minimal-tabs-wrap .mc-btn-gold {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Ultra-clean scrollbar */
+html[data-theme="minimal"] ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+html[data-theme="minimal"] ::-webkit-scrollbar-track {
+  background: transparent;
+  border: none;
+}
+html[data-theme="minimal"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border: none;
+  border-radius: 9999px;
+}
+html[data-theme="minimal"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+/* Soft form accents */
+html[data-theme="minimal"] input[type="radio"],
+html[data-theme="minimal"] input[type="checkbox"] {
+  accent-color: #38bdf8;
+}

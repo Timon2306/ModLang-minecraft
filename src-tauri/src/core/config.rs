@@ -34,6 +34,20 @@ pub struct AppConfig {
     #[serde(default = "default_opencode_model")]
     pub opencode_model: String,
 
+    // Local AI (llama.cpp / GGUF) Settings
+    #[serde(default = "default_local_model_id")]
+    pub local_model_id: String,
+    #[serde(default)]
+    pub local_custom_path: String,
+    #[serde(default = "default_local_backend")]
+    pub local_backend: String,
+    #[serde(default = "default_local_parallel")]
+    pub local_parallel: usize,
+    #[serde(default = "default_local_gpu_layers")]
+    pub local_gpu_layers: i32,
+    #[serde(default)]
+    pub local_keep_alive: bool,
+
     // Translation Preferences
     pub target_language: String,
     pub mc_version: String,
@@ -52,13 +66,29 @@ fn default_opencode_model() -> String {
     DEFAULT_OPENCODE_MODEL.to_string()
 }
 
+fn default_local_model_id() -> String {
+    "hy-mt-1.5-7b".to_string()
+}
+
+fn default_local_backend() -> String {
+    "auto".to_string()
+}
+
+fn default_local_parallel() -> usize {
+    4
+}
+
+fn default_local_gpu_layers() -> i32 {
+    99
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
             mc_dir: std::env::current_dir()
                 .map(|p| p.to_string_lossy().to_string())
                 .unwrap_or_default(),
-            theme: "Dark".to_string(),
+            theme: "minimal".to_string(),
             smart_glue: true,
             google_workers: 5,
             google_delay_ms: 100,
@@ -77,6 +107,13 @@ impl Default for AppConfig {
 
             opencode_api_key: String::new(),
             opencode_model: DEFAULT_OPENCODE_MODEL.to_string(),
+
+            local_model_id: default_local_model_id(),
+            local_custom_path: String::new(),
+            local_backend: default_local_backend(),
+            local_parallel: default_local_parallel(),
+            local_gpu_layers: default_local_gpu_layers(),
+            local_keep_alive: false,
 
             target_language: "Русский".to_string(),
             mc_version: "1.20.1".to_string(),

@@ -5,9 +5,14 @@ import { LogEvent } from '../../types';
 interface McChatConsoleProps {
   logs: LogEvent[];
   onClear: () => void;
+  isMinimal?: boolean;
 }
 
-export const McChatConsole: React.FC<McChatConsoleProps> = ({ logs, onClear }) => {
+export const McChatConsole: React.FC<McChatConsoleProps> = ({
+  logs,
+  onClear,
+  isMinimal = false,
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [autoScroll, setAutoScroll] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -55,9 +60,11 @@ export const McChatConsole: React.FC<McChatConsoleProps> = ({ logs, onClear }) =
   return (
     <div className="mc-panel flex flex-col h-full rounded-none overflow-hidden relative">
       {/* Console Header Toolbar */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-[#141418] border-b border-mc-borderDark text-xs font-pixel text-mc-textMuted">
+      <div className="minimal-header-bar flex items-center justify-between px-3 py-1.5 bg-[#141418] border-b border-mc-borderDark text-xs font-pixel text-mc-textMuted">
         <div className="flex items-center gap-2">
-          <span className="text-mc-gold font-bold">ИГРОВОЙ ЧАТ ЛОГОВ</span>
+          <span className="text-mc-gold font-bold">
+            {isMinimal ? 'ЛОГ ПЕРЕВОДА' : 'ИГРОВОЙ ЧАТ ЛОГОВ'}
+          </span>
           <span className="text-zinc-600 font-mono">[{logs.length} строк]</span>
         </div>
         <div className="flex items-center gap-2">
@@ -84,11 +91,13 @@ export const McChatConsole: React.FC<McChatConsoleProps> = ({ logs, onClear }) =
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="mc-slot p-3 flex-1 overflow-y-auto font-mono text-xs leading-relaxed space-y-0.5 select-text bg-[#0c0c10]"
+        className="minimal-console-body mc-slot p-3 flex-1 overflow-y-auto font-mono text-xs leading-relaxed space-y-0.5 select-text bg-[#0c0c10]"
       >
         {logs.length === 0 ? (
-          <div className="text-zinc-600 italic font-pixel">
-            [Чат пуст. Выберите сборку и нажмите «Начать перевод» или «Анализ»]
+          <div className="text-zinc-500 italic font-pixel">
+            {isMinimal
+              ? 'Ожидание запуска — выберите папку и нажмите «Начать перевод»'
+              : '[Чат пуст. Выберите сборку и нажмите «Начать перевод» или «Анализ»]'}
           </div>
         ) : (
           logs.map((log, i) => (

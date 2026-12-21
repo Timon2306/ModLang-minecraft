@@ -1,6 +1,6 @@
 [package]
 name = "modlang"
-version = "1.1.0"
+version = "1.2.0"
 description = "ModLang — Minecraft Modpack Translator"
 authors = ["ModLang Contributors"]
 edition = "2021"
@@ -39,3 +39,6 @@ codegen-units = 16
 panic = "abort"
 strip = true
 
+[features]
+# enables embedded assets instead of the dev server (required for release builds)
+custom-protocol = ["tauri/custom-protocol"]

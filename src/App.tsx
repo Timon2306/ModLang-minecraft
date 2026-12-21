@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { Languages, BarChart3, Settings, BookOpen } from 'lucide-react';
+import { Languages, BarChart3, Settings, BookOpen, Cpu, Sparkles } from 'lucide-react';
 import { McTabs, TabItem } from './components/common/McTabs';
 import { TranslateScreen } from './components/screens/TranslateScreen';
 import { AnalysisScreen } from './components/screens/AnalysisScreen';
 import { SettingsScreen } from './components/screens/SettingsScreen';
 import { GlossaryScreen } from './components/screens/GlossaryScreen';
+import { LocalModelsScreen } from './components/screens/LocalModelsScreen';
 import {
   AnalysisResult,
   AppConfig,
@@ -140,11 +141,29 @@ export const App: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const isMinecraft = config?.theme === 'minecraft';
+    document.documentElement.dataset.theme = isMinecraft ? 'minecraft' : 'minimal';
+  }, [config?.theme]);
+
+  const handleToggleTheme = async () => {
+    if (!config) return;
+    const nextTheme = config.theme === 'minecraft' ? 'minimal' : 'minecraft';
+    const updated = { ...config, theme: nextTheme };
+    setConfig(updated);
+    try {
+      await invoke('save_settings_cmd', { newConfig: updated });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const tabs: TabItem[] = [
     { id: 'translate', label: 'ПЕРЕВОД', icon: <Languages className="w-4 h-4 text-mc-emerald" /> },
+    { id: 'local', label: 'ЛОКАЛЬНЫЙ ИИ', icon: <Cpu className="w-4 h-4 text-mc-diamond" /> },
     { id: 'analysis', label: 'АНАЛИЗ СБОРКИ', icon: <BarChart3 className="w-4 h-4 text-mc-gold" /> },
-    { id: 'settings', label: 'НАСТРОЙКИ API', icon: <Settings className="w-4 h-4 text-mc-diamond" /> },
-    { id: 'glossary', label: 'ГЛОССАРИЙ И КЭШ', icon: <BookOpen className="w-4 h-4 text-mc-purple" /> },
+    { id: 'settings', label: 'API', icon: <Settings className="w-4 h-4 text-mc-diamond" /> },
+    { id: 'glossary', label: 'КЭШ И СЛОВАРЬ', icon: <BookOpen className="w-4 h-4 text-mc-purple" /> },
   ];
 
   if (!config) {
@@ -155,23 +174,42 @@ export const App: React.FC = () => {
     );
   }
 
+  const isMinimal = config.theme !== 'minecraft';
+
   return (
-    <div className="flex flex-col h-screen p-4 bg-mc-bg text-mc-text overflow-hidden select-none">
+    <div className="relative flex flex-col h-screen p-4 bg-mc-bg text-mc-text overflow-hidden select-none">
+      {isMinimal && (
+        <div className="aurora-bg" aria-hidden="true">
+          <div className="aurora-orb aurora-orb-1" />
+          <div className="aurora-orb aurora-orb-2" />
+          <div className="aurora-orb aurora-orb-3" />
+        </div>
+      )}
+
       {/* Top Header Bar */}
-      <header className="grid grid-cols-12 items-center pb-3 mb-1 border-b border-mc-borderDark">
-        <div className="col-span-2"></div>
+      <header className="relative z-10 flex items-center justify-between gap-3 pb-3 mb-1 border-b border-mc-borderDark">
+        <div className="flex items-center gap-2 min-w-[140px]">
+          <button
+            onClick={handleToggleTheme}
+            title="Переключить стиль интерфейса"
+            className="mc-btn px-2.5 py-1.5 text-[11px] flex items-center gap-1.5 text-zinc-300 hover:text-white"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-mc-diamond" />
+            <span>{isMinimal ? 'Минимализм' : 'Minecraft'}</span>
+          </button>
+        </div>
 
         {/* Navigation Tabs (Centered and Rock-Solid) */}
-        <div className="col-span-7 flex justify-center">
+        <div className="flex justify-center flex-1">
           <McTabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
         </div>
 
         {/* Live Status Pill (Fixed Width on the right) */}
-        <div className="col-span-3 flex justify-end">
-          <div className="flex items-center gap-2 font-mono text-xs mc-slot px-3 py-1.5 w-60 justify-start overflow-hidden">
+        <div className="flex justify-end">
+          <div className="flex items-center gap-2 font-mono text-xs mc-slot px-3 py-1.5 w-52 justify-start overflow-hidden">
             <div
-              className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                isRunning ? (isPaused ? 'bg-mc-gold animate-pulse' : 'bg-mc-emerald animate-ping') : 'bg-zinc-600'
+              className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                isRunning ? (isPaused ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400 animate-ping') : 'bg-zinc-600'
               }`}
             />
             <span className="text-zinc-300 font-medium truncate" title={statusText}>{statusText}</span>
@@ -180,7 +218,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content Body */}
-      <main className="flex-1 overflow-hidden pt-2">
+      <main className="relative z-10 flex-1 overflow-hidden pt-2">
         {activeTab === 'translate' && (
           <TranslateScreen
             config={config}
@@ -199,6 +237,15 @@ export const App: React.FC = () => {
               setActiveTab('analysis');
               handleRunAnalysis();
             }}
+            onGoToLocalModels={() => setActiveTab('local')}
+          />
+        )}
+
+        {activeTab === 'local' && (
+          <LocalModelsScreen
+            config={config}
+            onConfigChange={setConfig}
+            onUseLocalEngine={() => setActiveTab('translate')}
           />
         )}
 

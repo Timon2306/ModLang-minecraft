@@ -4,10 +4,12 @@ use std::sync::Arc;
 use crate::core::cache::TranslationCache;
 use crate::core::config::AppConfig;
 use crate::core::constants::LanguageInfo;
+use crate::core::local_llm::LocalServerStatus;
 use crate::core::shield::{apply_smart_glue, mask_protected_fragments};
 use crate::core::translator::deepl::DeepLEngine;
 use crate::core::translator::gemini::GeminiEngine;
 use crate::core::translator::google::GoogleEngine;
+use crate::core::translator::local::LocalEngine;
 use crate::core::translator::openai::OpenAiEngine;
 use crate::core::translator::traits::{EngineCallbacks, EngineItem, TranslationEngine};
 
@@ -15,6 +17,7 @@ pub struct TranslationService {
     engine: Arc<dyn TranslationEngine>,
     cache: TranslationCache,
     smart_glue: bool,
+    is_local: bool,
 }
 
 impl TranslationService {
@@ -23,8 +26,29 @@ impl TranslationService {
         cache: TranslationCache,
         dictionary: HashMap<String, String>,
         context: &str,
+        local_server: Option<&LocalServerStatus>,
     ) -> Self {
+        let is_local = config.engine == "local";
         let engine: Arc<dyn TranslationEngine> = match config.engine.as_str() {
+            "local" => {
+                if let Some(srv) = local_server {
+                    Arc::new(LocalEngine::new(
+                        srv.url.clone(),
+                        srv.model_name.clone(),
+                        srv.prompt_style.clone(),
+                        srv.parallel,
+                        context.to_string(),
+                        dictionary,
+                    ))
+                } else {
+                    Arc::new(GoogleEngine::new(
+                        config.google_workers,
+                        config.google_mode.clone(),
+                        config.google_delay_ms,
+                        dictionary,
+                    ))
+                }
+            }
             "gemini" => Arc::new(GeminiEngine::new(
                 config.gemini_api_key.clone(),
                 config.gemini_model.clone(),
@@ -69,6 +93,7 @@ impl TranslationService {
             engine,
             cache,
             smart_glue: config.smart_glue,
+            is_local,
         }
     }
 
@@ -131,7 +156,12 @@ impl TranslationService {
 
         for (key, trans_text) in translated {
             if let Some(item) = pending.get(&key) {
-                self.cache.set(&target_lang.api_code, &item.original, &trans_text);
+                let unchanged_fallback = !self.is_local
+                    && trans_text.trim() == item.original.trim()
+                    && item.original.chars().any(|c| c.is_ascii_alphabetic());
+                if !unchanged_fallback && !trans_text.trim().is_empty() {
+                    self.cache.set(&target_lang.api_code, &item.original, &trans_text);
+                }
                 results.insert(key, trans_text);
             }
         }
