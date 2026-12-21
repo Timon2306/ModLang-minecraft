@@ -459,8 +459,8 @@ export const LocalModelsScreen: React.FC<LocalModelsScreenProps> = ({
                         : preset.architecture}{' '}
                       · {preset.quant}
                     </span>
-                    {preset.id === 'hy-mt-1.5-7b' && (
-                      <span className="text-[11px] text-zinc-400">· рекомендуется</span>
+                    {preset.is_recommended && (
+                      <span className="text-[11px] text-zinc-400">· рекомендуется для вашего ПК</span>
                     )}
                   </div>
                   <div className="mt-1 pl-4 flex items-center gap-3 text-xs text-zinc-500 flex-wrap">
@@ -522,7 +522,7 @@ export const LocalModelsScreen: React.FC<LocalModelsScreenProps> = ({
                     <div className="flex items-center gap-1.5">
                       <McButton
                         size="sm"
-                        variant={preset.id === 'hy-mt-1.5-7b' ? 'green' : 'gray'}
+                        variant={preset.is_recommended ? 'green' : 'gray'}
                         disabled={isDownloadingAny}
                         onClick={() => handleDownloadModel(preset.id)}
                         icon={<Download className="w-3.5 h-3.5" />}

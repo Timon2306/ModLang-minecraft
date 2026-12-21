@@ -238,7 +238,7 @@ impl LocalLlmManager {
                 id: "hy-mt-1.5-7b".to_string(),
                 name: "HY-MT1.5 7B".to_string(),
                 subtitle: "Специализированный переводчик · Q4_K_M".to_string(),
-                description: "Лучший баланс качества и скорости для 8 ГБ VRAM. Заточена именно под перевод, уверенно переводит русский и игровые формулировки.".to_string(),
+                description: "Узкоспециализированный переводчик. Точно переводит русский и игровые формулировки, подходит для карт от 6 ГБ VRAM.".to_string(),
                 architecture: "MT".to_string(),
                 is_moe: false,
                 active_params: "7B".to_string(),
@@ -252,15 +252,15 @@ impl LocalLlmManager {
                 min_vram_gb: 5.5,
                 min_ram_gb: 8.0,
                 badge: "ТОП КАЧЕСТВО".to_string(),
-                speed_hint: "~25–35 ток/с на RX 580".to_string(),
+                speed_hint: "Средняя скорость".to_string(),
                 quality_hint: "Отличный русский перевод".to_string(),
-                is_recommended: true,
+                is_recommended: false,
             },
             LocalModelPreset {
                 id: "lfm2.5-8b-a1b".to_string(),
                 name: "LFM2.5 8B-A1B".to_string(),
                 subtitle: "MoE (~1B активных) · Q4_K_M".to_string(),
-                description: "Настоящая «связь экспертов» (MoE): на каждый токен работает всего ~1B параметров. Сверхбыстрая генерация на 8 ГБ VRAM с поддержкой русского языка.".to_string(),
+                description: "MoE («связь экспертов»): на каждый токен активно ~1B параметров. Очень быстрая генерация пачками с поддержкой русского языка.".to_string(),
                 architecture: "MoE".to_string(),
                 is_moe: true,
                 active_params: "1B".to_string(),
@@ -274,9 +274,9 @@ impl LocalLlmManager {
                 min_vram_gb: 6.0,
                 min_ram_gb: 8.0,
                 badge: "MoE · СКОРОСТЬ".to_string(),
-                speed_hint: "~55–80+ ток/с на RX 580".to_string(),
+                speed_hint: "Высокая скорость (MoE)".to_string(),
                 quality_hint: "Хороший + контекст батчами".to_string(),
-                is_recommended: true,
+                is_recommended: false,
             },
             LocalModelPreset {
                 id: "translategemma-4b".to_string(),
@@ -296,7 +296,7 @@ impl LocalLlmManager {
                 min_vram_gb: 3.5,
                 min_ram_gb: 6.0,
                 badge: "БАЛАНС".to_string(),
-                speed_hint: "~35–50 ток/с на RX 580".to_string(),
+                speed_hint: "Быстрая".to_string(),
                 quality_hint: "Очень чистый перевод".to_string(),
                 is_recommended: false,
             },
@@ -318,7 +318,7 @@ impl LocalLlmManager {
                 min_vram_gb: 2.0,
                 min_ram_gb: 4.0,
                 badge: "УЛЬТРА-БЫСТРАЯ".to_string(),
-                speed_hint: "~65–100+ ток/с на RX 580".to_string(),
+                speed_hint: "Максимальная скорость".to_string(),
                 quality_hint: "Лучше Google, для названий".to_string(),
                 is_recommended: false,
             },
@@ -326,7 +326,7 @@ impl LocalLlmManager {
                 id: "qwen3-4b-instruct".to_string(),
                 name: "Qwen3 4B Instruct".to_string(),
                 subtitle: "Контекстная LLM (без <think>) · Q4_K_M".to_string(),
-                description: "Универсальная модель без долгих рассуждений. Хорошо держит JSON-формат и игровой контекст квестов/описаний на 8 ГБ VRAM.".to_string(),
+                description: "Универсальная модель без долгих рассуждений. Хорошо держит JSON-формат и игровой контекст квестов/описаний.".to_string(),
                 architecture: "Dense".to_string(),
                 is_moe: false,
                 active_params: "4B".to_string(),
@@ -340,7 +340,7 @@ impl LocalLlmManager {
                 min_vram_gb: 3.5,
                 min_ram_gb: 6.0,
                 badge: "ЛОР + JSON".to_string(),
-                speed_hint: "~35–50 ток/с на RX 580".to_string(),
+                speed_hint: "Быстрая".to_string(),
                 quality_hint: "Хорош для квестов и книг".to_string(),
                 is_recommended: false,
             },
@@ -348,7 +348,7 @@ impl LocalLlmManager {
                 id: "qwen3-30b-a3b".to_string(),
                 name: "Qwen3 30B-A3B Instruct".to_string(),
                 subtitle: "Тяжёлый MoE (~3B активных) · Q4_K_M".to_string(),
-                description: "Флагманская локальная MoE-модель. Требует 24+ ГБ VRAM или 32+ ГБ RAM (на 16 ГБ RAM будет сильно свопить и тормозить).".to_string(),
+                description: "Флагманская локальная MoE-модель. Требует 24+ ГБ VRAM или 32+ ГБ RAM.".to_string(),
                 architecture: "MoE".to_string(),
                 is_moe: true,
                 active_params: "3B".to_string(),
@@ -439,11 +439,27 @@ impl LocalLlmManager {
         }
     }
 
+    fn recommended_model_id(&self) -> &'static str {
+        let vram = self.hardware.vram_gb;
+        let ram = self.hardware.ram_total_gb;
+        if vram >= 20.0 || ram >= 30.0 {
+            "qwen3-30b-a3b"
+        } else if vram >= 5.5 {
+            "hy-mt-1.5-7b"
+        } else if vram >= 3.5 {
+            "translategemma-4b"
+        } else {
+            "hy-mt-1.5-1.8b"
+        }
+    }
+
     pub fn get_overview(&self, requested_backend: &str) -> LocalLlmOverview {
         let active_backend = self.resolve_backend(requested_backend);
+        let rec_id = self.recommended_model_id();
         let models = Self::presets()
             .into_iter()
-            .map(|preset| {
+            .map(|mut preset| {
+                preset.is_recommended = preset.id == rec_id;
                 let path = self.model_path_for_preset(&preset);
                 let partial = self.models_dir().join(format!("{}.part", preset.filename));
                 let downloaded = path.exists();
