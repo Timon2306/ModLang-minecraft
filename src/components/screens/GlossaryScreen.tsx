@@ -1,15 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { Plus, Trash2, Download, Upload, Database, Save, Check } from 'lucide-react';
+import { Plus, Trash2, Download, Upload, Database, Save, Check, FolderOpen } from 'lucide-react';
 import { McButton } from '../common/McButton';
 import { McInput } from '../common/McInput';
+import { CacheInfo, ImportCacheResult } from '../../types';
 
 export const GlossaryScreen: React.FC = () => {
   const [dictionary, setDictionary] = useState<Record<string, string>>({});
   const [newWrong, setNewWrong] = useState('');
   const [newRight, setNewRight] = useState('');
-  const [cacheCount, setCacheCount] = useState<number>(0);
+  const [cacheInfo, setCacheInfo] = useState<CacheInfo>({
+    count: 0,
+    file_path: '',
+    file_size_mb: 0,
+  });
+  const [importNotice, setImportNotice] = useState<string>('');
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -30,8 +36,8 @@ export const GlossaryScreen: React.FC = () => {
 
   const loadCacheStats = async () => {
     try {
-      const count = await invoke<number>('get_cache_stats_cmd');
-      setCacheCount(count);
+      const info = await invoke<CacheInfo>('get_cache_info_cmd');
+      setCacheInfo(info);
     } catch (e) {
       console.error(e);
     }
@@ -69,6 +75,7 @@ export const GlossaryScreen: React.FC = () => {
     if (window.confirm('Вы уверены, что хотите очистить всю базу кэша переводов?')) {
       try {
         await invoke('clear_cache_cmd');
+        setImportNotice('');
         loadCacheStats();
       } catch (e) {
         console.error(e);
@@ -84,26 +91,33 @@ export const GlossaryScreen: React.FC = () => {
       });
       if (path && typeof path === 'string') {
         await invoke('export_cache_cmd', { exportPath: path });
-        alert('Кэш успешно экспортирован!');
+        setImportNotice('Кэш успешно экспортирован в выбранный файл.');
       }
     } catch (e) {
-      console.error(e);
+      setImportNotice(`Ошибка экспорта: ${String(e)}`);
     }
   };
 
   const handleImportCache = async () => {
     try {
-      const path = await open({
+      const selected = await open({
         filters: [{ name: 'JSON', extensions: ['json'] }],
-        multiple: false,
+        multiple: true,
+        title: 'Выберите один или несколько файлов кэша JSON для объединения',
       });
-      if (path && typeof path === 'string') {
-        const count = await invoke<number>('import_cache_cmd', { importPath: path });
-        alert(`Импортировано записей кэша: ${count}`);
-        loadCacheStats();
-      }
+      if (!selected) return;
+      const paths = Array.isArray(selected) ? selected : [selected];
+      if (paths.length === 0) return;
+
+      const res = await invoke<ImportCacheResult>('import_cache_cmd', {
+        importPaths: paths,
+      });
+      setImportNotice(
+        `Объединено файлов: ${res.files_count}. Добавлено новых: ${res.added.toLocaleString()}, обновлено: ${res.updated.toLocaleString()}. Всего в базе: ${res.total_after.toLocaleString()} строк. Исходные файлы можно безопасно удалить — данные сохранены внутри ModLang.`
+      );
+      loadCacheStats();
     } catch (e) {
-      console.error(e);
+      setImportNotice(`Ошибка импорта: ${String(e)}`);
     }
   };
 
@@ -195,38 +209,58 @@ export const GlossaryScreen: React.FC = () => {
       </div>
 
       {/* Right: Translation Cache Manager */}
-      <div className="col-span-4 flex flex-col gap-3 h-full overflow-hidden">
-        <div className="mc-panel p-4 flex flex-col gap-4">
-          <div className="flex items-center gap-2 border-b border-mc-borderDark pb-2">
-            <Database className="w-4 h-4 text-mc-emerald" />
-            <h2 className="text-xs font-pixel text-mc-emerald uppercase font-bold">База кэша переводов</h2>
+      <div className="col-span-4 flex flex-col gap-3 h-full overflow-y-auto">
+        <div className="mc-panel p-4 flex flex-col gap-3.5">
+          <div className="flex items-center justify-between border-b border-mc-borderDark pb-2">
+            <div className="flex items-center gap-2">
+              <Database className="w-4 h-4 text-mc-emerald" />
+              <h2 className="text-xs font-pixel text-mc-emerald uppercase font-bold">База кэша переводов</h2>
+            </div>
+            <button
+              onClick={() => invoke('open_cache_folder_cmd')}
+              className="text-[11px] font-mono text-mc-diamond hover:underline flex items-center gap-1 cursor-pointer"
+              title={cacheInfo.file_path}
+            >
+              <FolderOpen className="w-3 h-3" /> Папка
+            </button>
           </div>
 
           <div className="mc-slot p-4 flex flex-col items-center justify-center gap-1 text-center">
-            <span className="text-2xl font-bold font-mono text-mc-emerald">{cacheCount}</span>
+            <span className="text-2xl font-bold font-mono text-mc-emerald">
+              {cacheInfo.count.toLocaleString()}
+            </span>
             <span className="text-xs text-mc-textMuted font-pixel">ЗАКЭШИРОВАНО СТРОК</span>
+            <span className="text-[11px] text-zinc-500 font-mono">
+              {cacheInfo.file_size_mb.toFixed(2)} МБ · постоянное хранилище
+            </span>
           </div>
 
           <p className="text-xs text-zinc-400 font-mono leading-relaxed">
-            Кэш хранит все однажды переведенные фразы и предметы, исключая повторные затраты токенов нейросетей и ускоряя перевод больших сборок в разы.
+            Импортированные файлы автоматически <strong>объединяются</strong> в одну общую базу внутри папки данных ModLang (с авто-бэкапом). После импорта исходные JSON-файлы можно удалять — кэш не пропадёт.
           </p>
 
-          <div className="flex flex-col gap-2 pt-2">
+          {importNotice && (
+            <div className="mc-slot p-2.5 text-[11px] font-mono text-mc-emerald border border-emerald-500/30 leading-relaxed">
+              {importNotice}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2 pt-1">
+            <McButton
+              variant="green"
+              size="sm"
+              onClick={handleImportCache}
+              icon={<Upload className="w-3.5 h-3.5" />}
+            >
+              Импорт и объединение JSON (1+ файлов)
+            </McButton>
             <McButton
               variant="gray"
               size="sm"
               onClick={handleExportCache}
               icon={<Download className="w-3.5 h-3.5" />}
             >
-              Экспорт кэша в JSON
-            </McButton>
-            <McButton
-              variant="gray"
-              size="sm"
-              onClick={handleImportCache}
-              icon={<Upload className="w-3.5 h-3.5" />}
-            >
-              Импорт кэша из JSON
+              Экспорт всей базы в JSON
             </McButton>
             <div className="pt-2 border-t border-mc-borderDark">
               <McButton
@@ -240,6 +274,15 @@ export const GlossaryScreen: React.FC = () => {
               </McButton>
             </div>
           </div>
+
+          {cacheInfo.file_path && (
+            <div
+              className="text-[10px] font-mono text-zinc-500 truncate pt-1"
+              title={cacheInfo.file_path}
+            >
+              Хранится: {cacheInfo.file_path}
+            </div>
+          )}
         </div>
       </div>
     </div>

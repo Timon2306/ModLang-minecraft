@@ -45,6 +45,14 @@ pub fn delete_local_model_cmd(
 }
 
 #[tauri::command]
+pub fn delete_local_runtime_cmd(
+    state: State<'_, Arc<AppState>>,
+    backend: String,
+) -> Result<(), String> {
+    state.local_llm.delete_runtime(&backend)
+}
+
+#[tauri::command]
 pub async fn start_local_server_cmd(
     state: State<'_, Arc<AppState>>,
     model_id: Option<String>,

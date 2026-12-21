@@ -16,7 +16,7 @@ pub async fn start_translation_cmd(
 
     if let Some(cfg) = config {
         *state.config.write() = cfg.clone();
-        let _ = cfg.save(crate::core::constants::SETTINGS_FILE);
+        let _ = cfg.save(&state.settings_path);
     }
 
     let state_clone = state.inner().clone();

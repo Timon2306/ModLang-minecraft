@@ -123,11 +123,25 @@ export const LocalModelsScreen: React.FC<LocalModelsScreenProps> = ({
     }
   };
 
-  const handleDeleteModel = async (presetId: string, name: string) => {
-    if (!window.confirm(`Удалить локальную модель «${name}» с диска?`)) return;
+  const handleDeleteModel = async (presetId: string, name: string, isPartial = false) => {
+    const prompt = isPartial
+      ? `Удалить недокачанный файл модели «${name}»?`
+      : `Удалить локальную модель «${name}» с диска?`;
+    if (!window.confirm(prompt)) return;
     setErrorMsg('');
     try {
       await invoke('delete_local_model_cmd', { presetId });
+      await loadOverview();
+    } catch (e) {
+      setErrorMsg(String(e));
+    }
+  };
+
+  const handleDeleteRuntime = async (backend: 'vulkan' | 'cpu') => {
+    if (!window.confirm(`Удалить движок llama-server (${backend.toUpperCase()}) с диска?`)) return;
+    setErrorMsg('');
+    try {
+      await invoke('delete_local_runtime_cmd', { backend });
       await loadOverview();
     } catch (e) {
       setErrorMsg(String(e));
@@ -369,6 +383,17 @@ export const LocalModelsScreen: React.FC<LocalModelsScreenProps> = ({
             >
               Папка
             </McButton>
+            {(overview.vulkan_installed || overview.cpu_installed) && (
+              <McButton
+                size="sm"
+                variant="red"
+                onClick={() =>
+                  handleDeleteRuntime(overview.vulkan_installed ? 'vulkan' : 'cpu')
+                }
+                icon={<Trash2 className="w-3.5 h-3.5" />}
+                title="Удалить установленный llama-server"
+              />
+            )}
           </div>
         </div>
       </div>
@@ -421,6 +446,11 @@ export const LocalModelsScreen: React.FC<LocalModelsScreenProps> = ({
           <span className="text-xs font-pixel text-mc-gold uppercase font-semibold">
             Каталог моделей (скачивание в 1 клик, с докачкой)
           </span>
+          {overview.total_models_size_bytes > 0 && (
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-mc-emerald">
+              На диске: {(overview.total_models_size_bytes / 1_073_741_824).toFixed(2)} ГБ
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <McCheckbox
@@ -519,7 +549,9 @@ export const LocalModelsScreen: React.FC<LocalModelsScreenProps> = ({
                       onClick={() => handleDeleteModel(preset.id, preset.name)}
                       icon={<Trash2 className="w-3.5 h-3.5" />}
                       title="Удалить с диска"
-                    />
+                    >
+                      Удалить
+                    </McButton>
                   </>
                 ) : (
                   <>
@@ -537,6 +569,15 @@ export const LocalModelsScreen: React.FC<LocalModelsScreenProps> = ({
                         ? `Докачать (${partialPct}%)`
                         : `Скачать (${preset.size_gb.toFixed(1)} ГБ)`}
                     </McButton>
+                    {partialPct && !isThisDownloading && (
+                      <McButton
+                        size="sm"
+                        variant="red"
+                        onClick={() => handleDeleteModel(preset.id, preset.name, true)}
+                        icon={<Trash2 className="w-3.5 h-3.5" />}
+                        title="Удалить недокачанный файл"
+                      />
+                    )}
                   </>
                 )}
               </div>

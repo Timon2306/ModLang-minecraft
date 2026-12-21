@@ -95,6 +95,7 @@ pub struct LocalLlmOverview {
     pub hardware: HardwareInfo,
     pub models_dir: String,
     pub runtime_dir: String,
+    pub total_models_size_bytes: u64,
     pub vulkan_installed: bool,
     pub cpu_installed: bool,
     pub active_backend: String,
@@ -465,10 +466,22 @@ impl LocalLlmManager {
 
         let downloading_id = self.downloading_id.read().clone().unwrap_or_default();
 
+        let models_dir = self.models_dir();
+        let total_models_size_bytes: u64 = fs::read_dir(&models_dir)
+            .ok()
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok())
+            .filter_map(|e| e.metadata().ok())
+            .filter(|m| m.is_file())
+            .map(|m| m.len())
+            .sum();
+
         LocalLlmOverview {
             hardware: self.hardware.clone(),
-            models_dir: self.models_dir().to_string_lossy().to_string(),
+            models_dir: models_dir.to_string_lossy().to_string(),
             runtime_dir: self.base_dir.join("runtime").to_string_lossy().to_string(),
+            total_models_size_bytes,
             vulkan_installed: self.is_runtime_installed("vulkan"),
             cpu_installed: self.is_runtime_installed("cpu"),
             active_backend,
@@ -532,6 +545,23 @@ impl LocalLlmManager {
         }
         if partial.exists() {
             let _ = fs::remove_file(&partial);
+        }
+        Ok(())
+    }
+
+    pub fn delete_runtime(&self, backend: &str) -> Result<(), String> {
+        let norm = if backend.eq_ignore_ascii_case("cpu") {
+            "cpu"
+        } else {
+            "vulkan"
+        };
+        let status = self.get_server_status();
+        if status.running && status.backend.eq_ignore_ascii_case(norm) {
+            self.stop_server();
+        }
+        let dir = self.runtime_dir(norm);
+        if dir.exists() {
+            fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
         }
         Ok(())
     }

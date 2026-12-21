@@ -7,16 +7,34 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to attach assets to (e.g. v1.1.0)'
+        description: 'Release tag to attach assets to (e.g. v1.2.1)'
         required: false
-        default: 'v1.1.0'
+        default: 'v1.2.1'
 
 permissions:
   contents: write
 
 jobs:
+  prepare-release:
+    name: Prepare GitHub Release
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Create release if missing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.event.inputs.release_tag || github.ref_name }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              --title "ModLang $TAG" \
+              --notes "ModLang $TAG — Windows (NSIS, MSI, Portable) & Linux (AppImage, DEB, RPM)" \
+              --latest
+          fi
+
   build-linux:
     name: Build Linux (AppImage, DEB, RPM)
+    needs: prepare-release
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
@@ -57,7 +75,58 @@ jobs:
         with:
           tagName: ${{ github.event.inputs.release_tag || github.ref_name }}
           releaseName: 'ModLang ${{ github.event.inputs.release_tag || github.ref_name }}'
-          releaseBody: 'ModLang cross-platform release'
+          releaseBody: 'ModLang cross-platform release (Windows + Linux)'
           releaseDraft: false
           prerelease: false
           args: '--bundles appimage,deb,rpm'
+
+  build-windows:
+    name: Build Windows (NSIS .exe, MSI, Portable)
+    needs: prepare-release
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build Tauri Bundles (NSIS, MSI)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.event.inputs.release_tag || github.ref_name }}
+          releaseName: 'ModLang ${{ github.event.inputs.release_tag || github.ref_name }}'
+          releaseBody: 'ModLang cross-platform release (Windows + Linux)'
+          releaseDraft: false
+          prerelease: false
+          args: '--bundles nsis,msi'
+
+      - name: Upload Portable EXE
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.event.inputs.release_tag || github.ref_name }}"
+          $ver = $tag.TrimStart('v')
+          $src = "src-tauri/target/release/modlang.exe"
+          $dst = "ModLang_${ver}_x64_Portable.exe"
+          if (Test-Path $src) {
+            Copy-Item $src $dst
+            gh release upload $tag $dst --repo "${{ github.repository }}" --clobber
+          }

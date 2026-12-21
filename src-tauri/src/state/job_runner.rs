@@ -54,8 +54,10 @@ fn to_legacy_caps_code(code: &str) -> String {
 
 pub struct AppState {
     pub config: Arc<RwLock<AppConfig>>,
+    pub settings_path: PathBuf,
     pub cache: TranslationCache,
     pub dictionary: Arc<RwLock<HashMap<String, String>>>,
+    pub dictionary_path: PathBuf,
     pub local_llm: Arc<LocalLlmManager>,
     pub cancel_token: Arc<RwLock<CancellationToken>>,
     pub pause_flag: Arc<RwLock<bool>>,
@@ -65,14 +67,18 @@ pub struct AppState {
 impl AppState {
     pub fn new(
         config: AppConfig,
+        settings_path: PathBuf,
         cache: TranslationCache,
         dictionary: HashMap<String, String>,
+        dictionary_path: PathBuf,
         local_llm: Arc<LocalLlmManager>,
     ) -> Self {
         Self {
             config: Arc::new(RwLock::new(config)),
+            settings_path,
             cache,
             dictionary: Arc::new(RwLock::new(dictionary)),
+            dictionary_path,
             local_llm,
             cancel_token: Arc::new(RwLock::new(CancellationToken::new())),
             pause_flag: Arc::new(RwLock::new(false)),

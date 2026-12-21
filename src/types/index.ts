@@ -130,6 +130,7 @@ export interface LocalLlmOverview {
   hardware: HardwareInfo;
   models_dir: string;
   runtime_dir: string;
+  total_models_size_bytes: number;
   vulkan_installed: boolean;
   cpu_installed: boolean;
   active_backend: string;
@@ -181,6 +182,21 @@ export interface ProgressEvent {
 export interface LogEvent {
   message: string;
   color: string;
+}
+
+export interface CacheInfo {
+  count: number;
+  file_path: string;
+  file_size_mb: number;
+}
+
+export interface ImportCacheResult {
+  files_count: number;
+  imported_total: number;
+  added: number;
+  updated: number;
+  skipped_empty: number;
+  total_after: number;
 }
 
 export interface StatusEvent {
